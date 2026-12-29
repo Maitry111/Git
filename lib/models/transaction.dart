@@ -3,15 +3,33 @@ import 'package:uuid/uuid.dart';
 // Defines if the transaction is money coming in or going out
 enum TransactionType { income, expense }
 
+// Payment methods supported by transactions
+enum PaymentMethod {
+  upi,
+  cash,
+  card,
+  bank,
+}
+
 // Categories for better organization
 enum TransactionCategory {
+  // Expense categories
   food,
   transport,
   entertainment,
   health,
   education,
   shopping,
+
+  // Income categories
   salary,
+  freelance,
+  business,
+  investment,
+  gift,
+  bonus,
+
+  // Shared / fallback
   others,
 }
 
@@ -22,6 +40,8 @@ class Transaction {
   final DateTime date;
   final TransactionType type;
   final TransactionCategory category;
+  final PaymentMethod paymentMethod;
+  final String? note;
 
   Transaction({
     String? id,
@@ -30,5 +50,7 @@ class Transaction {
     required this.date,
     required this.type,
     required this.category,
-  }) : id = id ?? const Uuid().v4(); // Automatically generates a unique ID
+    this.paymentMethod = PaymentMethod.upi,
+    this.note,
+  }) : id = id ?? const Uuid().v4();
 }

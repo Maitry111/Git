@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 import '../models/transaction.dart';
+import '../providers/reference_data_provider.dart';
 import '../utils/category_icons.dart';
 import '../utils/color_constants.dart';
 import '../utils/text_styles.dart';
@@ -18,14 +20,11 @@ class CategoryCard extends StatelessWidget {
     this.onTap,
   });
 
-  String get _categoryLabel {
-    final name = category.name;
-    return name[0].toUpperCase() + name.substring(1);
-  }
-
   @override
   Widget build(BuildContext context) {
     final categoryColor = CategoryUtils.getColor(category);
+    final categoryLabel =
+        context.watch<ReferenceDataProvider>().categoryLabel(category);
 
     return GestureDetector(
       onTap: onTap,
@@ -55,7 +54,7 @@ class CategoryCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(_categoryLabel, style: AppTextStyles.bodyMain),
+                  Text(categoryLabel, style: AppTextStyles.bodyMain),
                   const SizedBox(height: 4),
                   Text(
                     '${(percentage * 100).toStringAsFixed(1)}% of total',
@@ -65,7 +64,7 @@ class CategoryCard extends StatelessWidget {
               ),
             ),
             Text(
-              '\$${amount.toStringAsFixed(2)}',
+              '₹${amount.toStringAsFixed(2)}',
               style: AppTextStyles.subHeading,
             ),
           ],

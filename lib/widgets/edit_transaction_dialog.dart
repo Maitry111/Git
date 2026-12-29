@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import '../models/transaction.dart';
+import '../providers/reference_data_provider.dart';
 import '../providers/transaction_provider.dart';
 import '../utils/category_icons.dart';
 import '../utils/color_constants.dart';
@@ -36,6 +37,13 @@ class _EditTransactionDialogState extends State<EditTransactionDialog> {
     _selectedType = widget.transaction.type;
     _selectedCategory = widget.transaction.category;
     _selectedDate = widget.transaction.date;
+
+    final validCategories =
+        context.read<ReferenceDataProvider>().categoriesFor(_selectedType);
+    // Safety: if the saved category doesn't belong to this type, fix it.
+    if (!validCategories.contains(_selectedCategory)) {
+      _selectedCategory = validCategories.first;
+    }
   }
 
   @override
@@ -57,6 +65,18 @@ class _EditTransactionDialogState extends State<EditTransactionDialog> {
     }
   }
 
+  void _onTypeChanged(TransactionType type) {
+    final validCategories =
+        context.read<ReferenceDataProvider>().categoriesFor(type);
+    setState(() {
+      _selectedType = type;
+      // Reset category if it doesn't belong to the newly selected type.
+      if (!validCategories.contains(_selectedCategory)) {
+        _selectedCategory = validCategories.first;
+      }
+    });
+  }
+
   void _saveChanges() {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
@@ -67,6 +87,8 @@ class _EditTransactionDialogState extends State<EditTransactionDialog> {
       date: _selectedDate,
       type: _selectedType,
       category: _selectedCategory,
+      paymentMethod: widget.transaction.paymentMethod,
+      note: widget.transaction.note,
     );
 
     context.read<TransactionProvider>().editTransaction(updatedTx);
@@ -82,6 +104,13 @@ class _EditTransactionDialogState extends State<EditTransactionDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final refData = context.watch<ReferenceDataProvider>();
+    final categories = refData.categoriesFor(_selectedType);
+    final selectedValue = categories.contains(_selectedCategory)
+        ? _selectedCategory
+        : categories.first;
+    final isExpense = _selectedType == TransactionType.expense;
+
     return AlertDialog(
       backgroundColor: AppColors.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -113,7 +142,7 @@ class _EditTransactionDialogState extends State<EditTransactionDialog> {
                         selected: isSelected,
                         selectedColor: activeColor.withValues(alpha: 0.25),
                         backgroundColor: AppColors.background,
-                        onSelected: (_) => setState(() => _selectedType = type),
+                        onSelected: (_) => _onTypeChanged(type),
                       ),
                     ),
                   );
@@ -152,18 +181,18 @@ class _EditTransactionDialogState extends State<EditTransactionDialog> {
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<TransactionCategory>(
-                key: ValueKey(_selectedCategory),
-                initialValue: _selectedCategory,
+                // Key includes the type so the list rebuilds when type changes.
+                key: ValueKey('${_selectedType.name}-${selectedValue.name}'),
+                initialValue: selectedValue,
                 dropdownColor: AppColors.surface,
                 style: AppTextStyles.bodyMain,
-                decoration: const InputDecoration(
-                  labelText: 'Category',
+                decoration: InputDecoration(
+                  labelText: isExpense ? 'Expense Category' : 'Income Category',
                   labelStyle: AppTextStyles.bodySmall,
                 ),
-                items: TransactionCategory.values.map((cat) {
-                  final label =
-                      cat.name[0].toUpperCase() + cat.name.substring(1);
-                  return DropdownMenuItem(
+                items: categories.map((cat) {
+                  final label = refData.categoryLabel(cat);
+                  return DropdownMenuItem<TransactionCategory>(
                     value: cat,
                     child: Row(
                       children: [

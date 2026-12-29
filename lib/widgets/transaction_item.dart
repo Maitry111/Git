@@ -79,7 +79,7 @@ class TransactionItem extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Text(
-                    '${isExpense ? "-" : "+"}\$${transaction.amount.toStringAsFixed(2)}',
+                    '${isExpense ? "-" : "+"}\u2002₹${transaction.amount.toStringAsFixed(2)}',
                     style: AppTextStyles.bodyMain.copyWith(
                       color: isExpense ? AppColors.expense : AppColors.income,
                       fontWeight: FontWeight.bold,

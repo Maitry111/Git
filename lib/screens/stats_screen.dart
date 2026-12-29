@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:fl_chart/fl_chart.dart';
+import '../providers/reference_data_provider.dart';
 import '../providers/transaction_provider.dart';
 import '../models/transaction.dart';
 import '../utils/color_constants.dart';
@@ -16,10 +17,10 @@ class StatsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: const Color.fromARGB(255, 198, 241, 239),
       body: SafeArea(
-        child: Consumer<TransactionProvider>(
-          builder: (context, provider, child) {
+        child: Consumer2<TransactionProvider, ReferenceDataProvider>(
+          builder: (context, provider, refData, child) {
             final categoryTotals = _calculateCategoryTotals(provider);
             final hasExpenses = categoryTotals.isNotEmpty;
             final totalExpenses = provider.totalExpense;
@@ -72,11 +73,16 @@ class StatsScreen extends StatelessWidget {
                         final pctOfMax = maxCategoryAmount > 0
                             ? entry.value / maxCategoryAmount
                             : 0.0;
-                        return ChartBar(
-                          label: _shortLabel(entry.key.name),
-                          spendingAmount: entry.value,
-                          spendingPctOfMax: pctOfMax,
-                          barColor: CategoryUtils.getColor(entry.key),
+                        return Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 2),
+                            child: ChartBar(
+                              label: refData.categoryLabel(entry.key),
+                              spendingAmount: entry.value,
+                              spendingPctOfMax: pctOfMax,
+                              barColor: CategoryUtils.getColor(entry.key),
+                            ),
+                          ),
                         );
                       }).toList(),
                     ),
@@ -104,40 +110,41 @@ class StatsScreen extends StatelessWidget {
   }
 
   Widget _buildEmptyState(BuildContext context) {
-    return Column(
-      mainAxisAlignment: MainAxisAlignment.center,
-      children: [
-        const Text(
-          'Add expenses to see stats',
-          style: TextStyle(color: Colors.white70),
-        ),
-        const SizedBox(height: 14),
-        ElevatedButton.icon(
-          style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary),
-          onPressed: () {
-            showModalBottomSheet(
-              context: context,
-              isScrollControlled: true,
-              backgroundColor: AppColors.surface,
-              shape: const RoundedRectangleBorder(
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-              ),
-              builder: (_) => const AddTransactionDialog(),
-            );
-          },
-          icon: const Icon(Icons.add, color: Colors.white, size: 18),
-          label: const Text(
-            'Add Expense',
-            style: TextStyle(color: Colors.white),
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Text(
+            'Add expenses to see stats',
+            style: TextStyle(color: Colors.white70),
+            textAlign: TextAlign.center,
           ),
-        ),
-      ],
+          const SizedBox(height: 14),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.primary,
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            ),
+            onPressed: () {
+              showModalBottomSheet(
+                context: context,
+                isScrollControlled: true,
+                backgroundColor: AppColors.surface,
+                shape: const RoundedRectangleBorder(
+                  borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                ),
+                builder: (_) => const AddTransactionDialog(),
+              );
+            },
+            icon: const Icon(Icons.add, color: Colors.white, size: 18),
+            label: const Text(
+              'Add Expense',
+              style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+            ),
+          ),
+        ],
+      ),
     );
-  }
-
-  String _shortLabel(String name) {
-    final capitalized = name[0].toUpperCase() + name.substring(1);
-    return capitalized.length > 5 ? capitalized.substring(0, 5) : capitalized;
   }
 
   List<PieChartSectionData> _getSections(
